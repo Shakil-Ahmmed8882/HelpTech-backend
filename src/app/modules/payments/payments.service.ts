@@ -7,7 +7,6 @@ import { User } from '../User/user.model';
 import mongoose from 'mongoose';
 import AppError from '../../errors/AppError';
 import httpStatus from 'http-status';
-import { createToken } from '../Auth/auth.utils';
 
 const SSLPayment = async (
   payload: { postId: string; userId: string; amount: number },
@@ -78,26 +77,9 @@ const paymentSuccess = async (
     
 
     
-    const jwtPayload = {
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      profilePhoto: user.profilePhoto,
-      isPremiumUser:user.isPremiumUser,
-    };
-  
-    const accessToken = createToken(
-      jwtPayload,
-      config.jwt_access_secret as string,
-      config.jwt_access_expires_in as string,
-    );
-  
-
-
     await session.commitTransaction();
     session.endSession();
-    res.redirect(`${config.client_url}/pricing/payment-success/${tranId}?token=${accessToken}`);
+    res.redirect(`${config.client_url}/pricing/payment-success/${tranId}`);
   } catch (error: any) {
     await session.abortTransaction();
     session.endSession();
