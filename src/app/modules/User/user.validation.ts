@@ -21,6 +21,14 @@ export const updateUserValidationSchema = z.object({
     role: z.enum(['admin', 'user']).optional(),
     status: z.enum(['ACTIVE', 'BLOCKED']).optional(),
     img: z.string().optional(), 
+    notificationPreferences: z.object({
+      newFollower: z.boolean(),
+      commentOnPost: z.boolean(),
+      votesOnPost: z.boolean(),
+      newPremiumPost: z.boolean(),
+      paymentReceipts: z.boolean(),
+      securityAlerts: z.boolean(),
+    }).optional(),
   }),
 });
 

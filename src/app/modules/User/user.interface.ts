@@ -1,6 +1,15 @@
 /* eslint-disable no-unused-vars */
 import { Model } from "mongoose";
 
+export interface INotificationPreferences {
+  newFollower: boolean;
+  commentOnPost: boolean;
+  votesOnPost: boolean;
+  newPremiumPost: boolean;
+  paymentReceipts: boolean;
+  securityAlerts: boolean;
+}
+
 export interface IUser {
   userId?:string
   username: string;
@@ -15,6 +24,7 @@ export interface IUser {
   followers: number;
   followings: number;
   posts: number;
+  notificationPreferences?: INotificationPreferences;
 }
 
 

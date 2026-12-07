@@ -30,6 +30,12 @@ router.put(
   UserController.updateUserById,
 );
 
+router.patch(
+  '/:id',
+  validateRequest(updateUserValidationSchema),
+  UserController.updateUserById,
+);
+
 router.delete('/:id', auth(USER_ROLE.admin), UserController.deleteUserById);
 
 export const UserRoutes = router;

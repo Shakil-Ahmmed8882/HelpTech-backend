@@ -62,6 +62,14 @@ const userSchema: Schema<IUser> = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    notificationPreferences: {
+      newFollower: { type: Boolean, default: true },
+      commentOnPost: { type: Boolean, default: true },
+      votesOnPost: { type: Boolean, default: true },
+      newPremiumPost: { type: Boolean, default: true },
+      paymentReceipts: { type: Boolean, default: true },
+      securityAlerts: { type: Boolean, default: true },
+    },
   },
   { timestamps: true },
 );
