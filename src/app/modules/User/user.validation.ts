@@ -29,6 +29,11 @@ export const updateUserValidationSchema = z.object({
       paymentReceipts: z.boolean(),
       securityAlerts: z.boolean(),
     }).optional(),
+    privacy: z.object({
+      showEmail: z.boolean(),
+      showFollowers: z.boolean(),
+      profilePublic: z.boolean(),
+    }).optional(),
   }),
 });
 

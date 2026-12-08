@@ -26,12 +26,14 @@ router.get(
 
 router.put(
   '/:id',
+  auth(USER_ROLE.admin, USER_ROLE.user),
   validateRequest(updateUserValidationSchema),
   UserController.updateUserById,
 );
 
 router.patch(
   '/:id',
+  auth(USER_ROLE.admin, USER_ROLE.user),
   validateRequest(updateUserValidationSchema),
   UserController.updateUserById,
 );

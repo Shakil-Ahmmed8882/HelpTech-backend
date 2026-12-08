@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { IUser } from './user.interface';
+import { IPrivacySettings, IUser } from './user.interface';
 import { validateEmail } from './user.utils';
 
 // User Schema
@@ -69,6 +69,17 @@ const userSchema: Schema<IUser> = new mongoose.Schema(
       newPremiumPost: { type: Boolean, default: true },
       paymentReceipts: { type: Boolean, default: true },
       securityAlerts: { type: Boolean, default: true },
+    },
+    privacy: {
+      type: new Schema<IPrivacySettings>(
+        {
+          showEmail: { type: Boolean, default: false },
+          showFollowers: { type: Boolean, default: false },
+          profilePublic: { type: Boolean, default: false },
+        },
+        { _id: false },
+      ),
+      default: () => ({}),
     },
   },
   { timestamps: true },

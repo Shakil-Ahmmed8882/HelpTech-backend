@@ -10,6 +10,12 @@ export interface INotificationPreferences {
   securityAlerts: boolean;
 }
 
+export interface IPrivacySettings {
+  showEmail: boolean;
+  showFollowers: boolean;
+  profilePublic: boolean;
+}
+
 export interface IUser {
   userId?:string
   username: string;
@@ -25,6 +31,7 @@ export interface IUser {
   followings: number;
   posts: number;
   notificationPreferences?: INotificationPreferences;
+  privacy?: IPrivacySettings;
 }
 
 
