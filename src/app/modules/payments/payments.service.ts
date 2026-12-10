@@ -7,7 +7,6 @@ import { User } from '../User/user.model';
 import mongoose from 'mongoose';
 import AppError from '../../errors/AppError';
 import httpStatus from 'http-status';
-import { createToken } from '../Auth/auth.utils';
 
 const SSLPayment = async (
   payload: { postId: string; userId: string; amount: number },
@@ -78,26 +77,9 @@ const paymentSuccess = async (
     
 
     
-    const jwtPayload = {
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      profilePhoto: user.profilePhoto,
-      isPremiumUser:user.isPremiumUser,
-    };
-  
-    const accessToken = createToken(
-      jwtPayload,
-      config.jwt_access_secret as string,
-      config.jwt_access_expires_in as string,
-    );
-  
-
-
     await session.commitTransaction();
     session.endSession();
-    res.redirect(`${config.client_url}/pricing/payment-success/${tranId}?token=${accessToken}`);
+    res.redirect(`${config.client_url}/pricing/payment-success/${tranId}`);
   } catch (error: any) {
     await session.abortTransaction();
     session.endSession();
@@ -144,54 +126,66 @@ const paymentFail = async (
   }
 };
 
-const getAllPayments = async ( query: Record<string, unknown>) => {
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  
-  
-  const paymentQuery = new QueryBuilder(Payment.find(), query)
-    // .search(['user.username', 'user.email'])
+const getMatchingUserIds = async (searchTerm: string) => {
+  const searchExpression = new RegExp(escapeRegExp(searchTerm), 'i');
+  const users = await User.find({
+    $or: [{ username: searchExpression }, { email: searchExpression }],
+  }).select('_id');
+
+  return users.map((user) => user._id.toString());
+};
+
+const getAllPayments = async (query: Record<string, unknown>) => {
+  const searchTerm = typeof query.searchTerm === 'string' ? query.searchTerm.trim() : '';
+  const paymentFilters = { ...query };
+
+  if (searchTerm) {
+    paymentFilters.user = { $in: await getMatchingUserIds(searchTerm) };
+  }
+
+  const paymentQuery = new QueryBuilder(Payment.find(), paymentFilters)
     .filter()
     .sort()
     .paginate()
     .fields();
 
   const result = await paymentQuery.modelQuery.populate('user');
+  const filteredResults = searchTerm ? filterPaymentsBySearchTerm(result, searchTerm) : result;
   const metaData = await paymentQuery.countTotal();
- 
-let filteredResults = result;
-if (query?.searchTerm) {
-    filteredResults = filterPaymentsBySearchTerm(result, query.searchTerm);
-}
 
   return {
     meta: metaData,
-    data: result,
+    data: filteredResults,
   };
 };
 
-const getAllPaymentsOfSingleUser = async (userId:string, query: Record<string, unknown>) => {
+const getAllPaymentsOfSingleUser = async (userId: string, query: Record<string, unknown>) => {
+  const searchTerm = typeof query.searchTerm === 'string' ? query.searchTerm.trim() : '';
+  const paymentFilters = { ...query };
 
-  // Fetch payments while populating the user
-  const paymentQuery = new QueryBuilder(Payment.find({ user: userId.toString() }), query)
-  .filter()
-  .sort()
-  .paginate()
-  .fields();
+  if (searchTerm) {
+    const matchingUserIds = await getMatchingUserIds(searchTerm);
+    paymentFilters.user = matchingUserIds.includes(userId.toString()) ? userId.toString() : { $in: [] };
+  } else {
+    paymentFilters.user = userId.toString();
+  }
 
-// Populate user in the payments
-const result = await paymentQuery.modelQuery.populate('user');
+  const paymentQuery = new QueryBuilder(Payment.find(), paymentFilters)
+    .filter()
+    .sort()
+    .paginate()
+    .fields();
 
-let filteredResults = result;
-if (query?.searchTerm) {
-    filteredResults = filterPaymentsBySearchTerm(result, query.searchTerm);
-}
+  const result = await paymentQuery.modelQuery.populate('user');
+  const filteredResults = searchTerm ? filterPaymentsBySearchTerm(result, searchTerm) : result;
+  const metaData = await paymentQuery.countTotal();
 
-// If no search term, return all results
-const metaData = await paymentQuery.countTotal();
-return {
-  meta: metaData,
-  data: result,
-};
+  return {
+    meta: metaData,
+    data: filteredResults,
+  };
 };
 
 export const paymentServices = {

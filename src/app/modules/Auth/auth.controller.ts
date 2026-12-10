@@ -19,9 +19,21 @@ const loginUser = catchAsync(async (req, res) => {
   });
 });
 
+const socialLogin = catchAsync(async (req, res) => {
+  const result = await AuthServices.socialLogin(req.body);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'User is logged in successfully!',
+    data: result,
+  });
+});
+
 const refreshToken = catchAsync(async (req, res) => {
-  const { refreshToken } = req.cookies;
-  const result = await AuthServices.refreshToken(refreshToken);
+  // Browsers send the Cookie header; the Next.js server sends it in the JSON body.
+  const token = req.cookies?.refreshToken || req.body?.refreshToken;
+  const result = await AuthServices.refreshToken(token);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -76,6 +88,7 @@ const resetPassword = catchAsync(async (req, res) => {
 
 export const AuthControllers = {
   loginUser,
+  socialLogin,
   refreshToken,
   registerUser,
   resetPassword,

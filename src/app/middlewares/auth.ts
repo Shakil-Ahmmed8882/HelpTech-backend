@@ -8,7 +8,7 @@ import AppError from '../errors/AppError';
 
 const auth = (...requiredRoles: (keyof typeof USER_ROLE)[]) => {
   return catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const token = req.headers.authorization;
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
 
     const { decoded, user } = await validateTokenAndFetchUser(token!);
     
@@ -44,7 +44,8 @@ import { User } from '../modules/User/user.model';
 // Utility to validate token and fetch user
 export const validateTokenAndFetchUser = async (token: string) => {
   // Check if token exists
-  if (token === config.free_content_access_secret) {
+  // (guarded: with the secret unset, a missing token would otherwise match undefined === undefined)
+  if (config.free_content_access_secret && token === config.free_content_access_secret) {
     return {
       user: { isPremiumUser: false },
       decoded: { role: '' },
@@ -56,10 +57,13 @@ export const validateTokenAndFetchUser = async (token: string) => {
   }
 
   // Verify the token
-  const decoded = jwt.verify(
-    token,
-    config.jwt_access_secret as string,
-  ) as JwtPayload;
+  let decoded: JwtPayload;
+  try {
+    decoded = jwt.verify(token, config.jwt_access_secret as string) as JwtPayload;
+  } catch {
+    // malformed / expired / wrong signature is a 401 (lets the frontend refresh), not a 500
+    throw new AppError(httpStatus.UNAUTHORIZED, 'You are not authorized!');
+  }
 
   const { email } = decoded;
 

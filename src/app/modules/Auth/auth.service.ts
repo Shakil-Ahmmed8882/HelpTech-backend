@@ -11,111 +11,18 @@ import jwt, { JwtPayload } from 'jsonwebtoken';
 import { sendEmail } from '../../utils/sendEmail';
 import { USER_ROLE } from '../User/user.utils';
 import { User } from '../User/user.model';
-import mongoose from 'mongoose';
 import { LoginActivityService } from '../loginActivity/loginActivity.service';
 import { Request } from 'express';
 
 
-const loginUser = async (payload: TLoginUser) => {
-  // checking if the user is exist
-  const user = await User.findOne({ email: payload.email });
-
-
-  if (!user) {
-
-    const userData = {
-      ...payload,
-      profilePhoto: payload.profilePhoto || demoProfileUrl
-    }
-    const user = await createUser(userData);
-
-    const jwtPayload = {
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      profilePhoto: user.profilePhoto,
-      isPremiumUser:user.isPremiumUser,
-    };
-
-    const accessToken = createToken(
-      jwtPayload,
-      config.jwt_access_secret as string,
-      config.jwt_access_expires_in as string,
-    );
-
-    const refreshToken = createToken(
-      jwtPayload,
-      config.jwt_refresh_secret as string,
-      config.jwt_refresh_expires_in as string,
-    );
-
-    return {
-      accessToken,
-      refreshToken,
-    };
-  } else {
-    if (payload.password) {
-      const isPasswordMatched = await bcryptJs.compare(
-        payload.password,
-        user.password,
-      );
-
-      if (!isPasswordMatched) {
-        throw new AppError(httpStatus.NOT_FOUND, 'Password Incorrect!');
-      }
-    }
-
-
-    const jwtPayload = {
-      userId: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      profilePhoto: user.profilePhoto,
-      isPremiumUser:user.isPremiumUser,
-    };
-
-    const accessToken = createToken(
-      jwtPayload,
-      config.jwt_access_secret as string,
-      config.jwt_access_expires_in as string,
-    );
-
-    const refreshToken = createToken(
-      jwtPayload,
-      config.jwt_refresh_secret as string,
-      config.jwt_refresh_expires_in as string,
-    );
-
-    return {
-      accessToken,
-      refreshToken,
-    };
-  }
-  // checking if the user is already deleted
-};
-
-const refreshToken = async (token: string) => {
-  // checking if the given token is valid
-  const decoded = verifyToken(token, config.jwt_refresh_secret as string);
-
-  const { email } = decoded;
-
-  // checking if the user is exist
-  const user = await User.findOne({ email: email });
-
-  if (!user) {
-    throw new AppError(httpStatus.NOT_FOUND, 'This user is not found !');
-  }
-
+const buildTokens = (user: any) => {
   const jwtPayload = {
     userId: user._id,
     username: user.username,
     email: user.email,
     role: user.role,
     profilePhoto: user.profilePhoto,
-    isPremiumUser:user.isPremiumUser,
+    isPremiumUser: user.isPremiumUser,
   };
 
   const accessToken = createToken(
@@ -124,104 +31,113 @@ const refreshToken = async (token: string) => {
     config.jwt_access_expires_in as string,
   );
 
-  return {
-    accessToken,
-  };
+  const refreshToken = createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expires_in as string,
+  );
+
+  return { accessToken, refreshToken };
+};
+
+const assertNotBlocked = (user: any) => {
+  if (user.status === 'BLOCKED') {
+    throw new AppError(httpStatus.FORBIDDEN, 'This user is blocked !');
+  }
+};
+
+// Credential login. Email AND password are required; accounts that were created through
+// Google/GitHub have no password and must keep using those providers.
+const loginUser = async (payload: { email: string; password: string }) => {
+  const user = await User.findOne({ email: payload.email });
+
+  // Same message for "no such user", "social-only account" and "wrong password" so the
+  // endpoint can't be used to find out which emails are registered.
+  const invalid = new AppError(httpStatus.UNAUTHORIZED, 'Invalid email or password.');
+
+  if (!user || !user.password) throw invalid;
+
+  const isPasswordMatched = await bcryptJs.compare(payload.password, user.password);
+  if (!isPasswordMatched) throw invalid;
+
+  assertNotBlocked(user);
+
+  return buildTokens(user);
+};
+
+// Google / GitHub login. Only reachable server-to-server (internal key middleware): the
+// NextAuth callback has already verified the person with the provider.
+const socialLogin = async (payload: {
+  email: string;
+  username?: string | null;
+  profilePhoto?: string | null;
+}) => {
+  let user = await User.findOne({ email: payload.email });
+
+  if (!user) {
+    user = await User.create({
+      username: payload.username?.trim() || payload.email.split('@')[0],
+      email: payload.email,
+      profilePhoto: payload.profilePhoto || demoProfileUrl,
+      role: USER_ROLE.user,
+    });
+  }
+
+  assertNotBlocked(user);
+
+  return buildTokens(user);
+};
+
+const refreshToken = async (token?: string) => {
+  if (!token) {
+    throw new AppError(httpStatus.UNAUTHORIZED, 'Refresh token is required!');
+  }
+
+  let decoded;
+  try {
+    decoded = verifyToken(token, config.jwt_refresh_secret as string);
+  } catch {
+    throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid or expired refresh token.');
+  }
+
+  const user = await User.findOne({ email: decoded.email });
+
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, 'This user is not found !');
+  }
+
+  assertNotBlocked(user);
+
+  const { accessToken } = buildTokens(user);
+
+  return { accessToken };
 };
 
 const registerUser = async (userData: TLoginUser) => {
+  const existedUser = await User.findOne({ email: userData.email });
 
-
-// post and record it as analytics
-const session = await mongoose.startSession();
-try {
-  session.startTransaction();
-
-
-
-  
-   // when select manual signup there must be passoword
-   const existedUser = await User.findOne({ email: userData.email });
-
-   if (existedUser) {
-     throw new Error("User already exist using this same email.")
-   }
-     if (userData.password) {
-       // if manual sign up there is password & hash it
-       userData.password = await bcryptJs.hash(
-         userData.password,
-         Number(config.bcrypt_salt_rounds),
-       );
-     }
- 
-     // if social sign up - create user without password
- 
-     const DBcreatedUser = await User.create([{
-      ...userData,
-      profilePhoto: userData.profilePhoto || demoProfileUrl,
-      role: USER_ROLE.user,
-    }], { session });
-
-    const createdUser = DBcreatedUser[0]
-     if (createdUser?._id) {
-
-      
-       
-       const jwtPayload = {
-         userId: createdUser._id,
-         username: createdUser.username,
-         email: createdUser.email,
-         role: createdUser.role,
-         profilePhoto: createdUser.profilePhoto,
-         isPremiumUser:createdUser.isPremiumUser,
-       };
- 
-       const accessToken = createToken(
-         jwtPayload,
-         config.jwt_access_secret as string,
-         config.jwt_access_expires_in as string,
-       );
- 
-       const refreshToken = createToken(
-         jwtPayload,
-         config.jwt_refresh_secret as string,
-         config.jwt_refresh_expires_in as string,
-       );
- 
-       return {
-         accessToken,
-         refreshToken,
-       };
-     }
-  
-} catch (error: any) {
-  await session.abortTransaction();
-  await session.endSession();
-  console.error('Transaction aborted:', error.message);
-  throw error;
-} finally {
-  session.endSession();
-}
-
-};
-
-const createUser = async (userData: TLoginUser) => {
-  if (userData.password) {
-    userData.password = await bcryptJs.hash(
-      userData.password,
-      Number(config.bcrypt_salt_rounds),
+  if (existedUser) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      'User already exist using this same email.',
     );
   }
-  const user = await User.create({
+
+  // A single insert is already atomic. (The old code opened a transaction, returned without
+  // ever committing it and ended the session in `finally`, so every registration was rolled
+  // back: tokens were issued for a user that was never saved.)
+  const createdUser = await User.create({
     ...userData,
+    password: await bcryptJs.hash(
+      userData.password as string,
+      Number(config.bcrypt_salt_rounds),
+    ),
+    profilePhoto: userData.profilePhoto || demoProfileUrl,
     role: USER_ROLE.user,
   });
 
-  return user;
+  return buildTokens(createdUser);
 };
-
-
-
 
 const forgetPassword = async (userId: string) => {
   // checking if the user is exist
@@ -316,6 +232,7 @@ const resetPassword = async (
 
 export const AuthServices = {
   loginUser,
+  socialLogin,
   refreshToken,
   registerUser,
   resetPassword,

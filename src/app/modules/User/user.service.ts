@@ -5,6 +5,8 @@ import { UserSearchableFields } from './user.constant';
 import { IUser } from './user.interface';
 import { User } from './user.model';
 import bcryptJs from 'bcryptjs';
+import httpStatus from 'http-status';
+import AppError from '../../errors/AppError';
 const createUser = async (user: IUser) => {
   user.password = await bcryptJs.hash(
     user.password,
@@ -13,8 +15,32 @@ const createUser = async (user: IUser) => {
   return await User.create(user);
 };
 
-const findUserById = async (userId: string) => {
-  return await User.findById(userId);
+const findUserById = async (userId: string, viewer: { userId: string; role: string }) => {
+  const user = await User.findById(userId).select('-password');
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, 'This user is not found!');
+  }
+
+  const isOwner = viewer.userId === String(user._id);
+  const isAdmin = viewer.role === 'admin';
+  const privacy = user.privacy;
+  if (!isOwner && !isAdmin && !privacy?.profilePublic) {
+    // Conceal the existence of profiles that are private to other members.
+    throw new AppError(httpStatus.NOT_FOUND, 'This user is not found!');
+  }
+
+  const result = user.toObject() as Record<string, unknown>;
+  delete result.password;
+  if (!isOwner && !isAdmin) {
+    if (!privacy?.showEmail) delete result.email;
+    if (!privacy?.showFollowers) {
+      delete result.followers;
+      delete result.followings;
+    }
+    delete result.privacy;
+  }
+
+  return result;
 };
 
 const getAllUsers = async (query: Record<string, unknown>) => {

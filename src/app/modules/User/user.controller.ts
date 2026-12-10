@@ -2,6 +2,7 @@ import httpStatus from 'http-status';
 import catchAsync from '../../utils/catchAsync';
 import sendResponse from '../../utils/sendResponse';
 import { UserService } from './user.service';
+import AppError from '../../errors/AppError';
 
 const createUser = catchAsync(async (req, res) => {
   const result = await UserService.createUser(req.body);
@@ -16,7 +17,10 @@ const createUser = catchAsync(async (req, res) => {
 
 const findUserById = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const result = await UserService.findUserById(id);
+  const result = await UserService.findUserById(id, {
+    userId: String(req.user.userId || ''),
+    role: String(req.user.role || ''),
+  });
 
 
   sendResponse(res, {
@@ -41,8 +45,11 @@ const getAllUsers = catchAsync(async (req, res) => {
 
 const updateUserById = catchAsync(async (req, res) => {
   const { id } = req.params;
-  
-  
+
+  if (req.user.role !== 'admin' && String(req.user.userId || '') !== id) {
+    throw new AppError(httpStatus.FORBIDDEN, 'You can only update your own account.');
+  }
+
   const result = await UserService.updateUserById(id, req.body);
 
   sendResponse(res, {

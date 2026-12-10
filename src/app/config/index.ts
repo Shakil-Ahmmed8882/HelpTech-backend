@@ -19,5 +19,6 @@ export default {
   server_url: process.env.SERVER_URL,
   client_url: process.env.CLIENT_URL,
   free_content_access_secret: process.env.FREE_CONTENT_ACCESS_SECRET,
+  internal_auth_key: process.env.INTERNAL_AUTH_KEY,
   
 };
