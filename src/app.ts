@@ -8,12 +8,21 @@ import globalErrorHandler from './app/middlewares/globalErrorhandler';
 import notFound from './app/middlewares/notFound';
 import router from './app/routes';
 import cookieParser from 'cookie-parser';
+import config from './app/config';
 const app: Application = express();
 
 //parsers
 app.use(express.json());
 
-app.use(cors({ origin: ['http://localhost:3000','https://help-tech-client.vercel.app'] }));
+// Allowed browser origins. Add the production site through CLIENT_URL (no code change needed).
+const allowedOrigins = Array.from(
+  new Set(
+    ['http://localhost:3000', 'https://help-tech-client.vercel.app', config.client_url]
+      .filter((origin): origin is string => Boolean(origin))
+      .map((origin) => origin.replace(/\/+$/, '')),
+  ),
+);
+app.use(cors({ origin: allowedOrigins }));
 app.use(cookieParser())
 // application routes
 app.use('/api/v1', router);
