@@ -1,8 +1,9 @@
-import  { Document, Types } from 'mongoose';
+import { Document, Types } from 'mongoose';
 
-// Interface for the Post document
-export interface IPayment extends Document {
+export interface IPayment extends Document<Types.ObjectId> {
   user: string;
   amount: number;
   transactionID : string;
+  checkoutTransactionID?: string;
+  status?: 'PENDING' | 'PAID' | 'FAILED';
 }

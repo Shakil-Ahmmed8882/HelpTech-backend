@@ -1,22 +1,50 @@
 import { Types } from 'mongoose';
-import SSLCommerzPayment from 'sslcommerz-lts';
 import config from '../../config';
+import AppError from '../../errors/AppError';
+import { requestGatewaySession } from './sslcommerz.gateway';
+
+function publicBaseUrl(value: string | undefined): string {
+  if (!value) throw new AppError(503, 'Payment return URLs are not configured.');
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new AppError(503, 'Payment return URLs are invalid.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || (config.NODE_ENV === 'production' &&
+    (url.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) {
+    throw new AppError(503, 'Production payments require public HTTPS return URLs.');
+  }
+  return value.replace(/\/+$/, '');
+}
+
+export const paymentResultUrl = (result: 'success' | 'fail', transactionId: string) =>
+  `${publicBaseUrl(config.client_url)}/pricing/payment-${result}/${encodeURIComponent(transactionId)}`;
 
 export const SSLPaymentGateway = async (price: number, paymentId:string) => {
-  
+  if (!config.store_id || !config.store_passwd || !config.server_url) {
+    throw new AppError(503, 'Payments are not configured. Please contact support.');
+  }
   const unique_tran_id = new Types.ObjectId().toString();
+  const serverBase = publicBaseUrl(config.server_url);
+  publicBaseUrl(config.client_url);
+  const apiBase = serverBase.endsWith('/api/v1') ? serverBase : `${serverBase}/api/v1`;
+  const failUrl = `${apiBase}/payments/fail/${unique_tran_id}/${paymentId}`;
 
   const data = {
-    total_amount: price,
+    store_id: config.store_id,
+    store_passwd: config.store_passwd,
+    total_amount: String(price),
     currency: 'BDT',
     tran_id: unique_tran_id, // use unique tran_id for each api call
-    success_url: `${config.server_url}/payments/success/${unique_tran_id}/${paymentId}`,
-    fail_url: `${config.server_url}/payments/fail/${unique_tran_id}/${paymentId}`,
-    cancel_url: 'http://localhost:3030/cancel',
-    ipn_url: 'http://localhost:3030/ipn',
-    shipping_method: 'Courier',
-    product_name: 'Computer.',
-    product_category: 'Electronic',
+    success_url: `${apiBase}/payments/success/${unique_tran_id}/${paymentId}`,
+    fail_url: failUrl,
+    cancel_url: failUrl,
+    ipn_url: `${apiBase}/payments/ipn/${unique_tran_id}/${paymentId}`,
+    shipping_method: 'NO',
+    num_of_item: '1',
+    product_name: 'HelpTech Premium',
+    product_category: 'Membership',
     product_profile: 'general',
     cus_name: 'Customer Name',
     cus_email: 'customer@example.com',
@@ -33,22 +61,11 @@ export const SSLPaymentGateway = async (price: number, paymentId:string) => {
     ship_add2: 'Dhaka',
     ship_city: 'Dhaka',
     ship_state: 'Dhaka',
-    ship_postcode: 1000,
+    ship_postcode: '1000',
     ship_country: 'Bangladesh',
   };
 
-  const sslcz = new SSLCommerzPayment(
-    config.store_id,
-    config.store_passwd,
-    config.is_live === "true",
-  );
-
-
-  const url = await sslcz.init(data).then((apiResponse:any) => {
-    // Redirect the user to payment gateway
-    const GatewayPageURL = apiResponse.GatewayPageURL;
-    return GatewayPageURL;
-  });
+  const url = await requestGatewaySession(data, config.is_live === 'true');
 
   return { url, tranId: unique_tran_id };
 };

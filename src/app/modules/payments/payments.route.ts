@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, urlencoded } from 'express';
 import { paymentControllers } from './payments.controller';
 import { pamentValidations } from './payments.validation';
 import validateRequest from '../../middlewares/validateRequest';
@@ -15,14 +15,19 @@ router.post(
 );
 router.post(
   '/success/:transactionID/:paymentId',
+  urlencoded({ extended: false }),
   paymentControllers.paymentSuccessHandler,
   // auth(USER_ROLE.user),
 );
 router.post(
   '/fail/:transactionID/:paymentId',
+  urlencoded({ extended: false }),
   // auth(USER_ROLE.user),
   paymentControllers.paymentFailHandler,
 );
+
+router.post('/ipn/:transactionID/:paymentId', urlencoded({ extended: false }), paymentControllers.paymentNotificationHandler);
+router.get('/status/:transactionID', auth(USER_ROLE.user, USER_ROLE.admin), paymentControllers.getPaymentStatus);
 
 router.get(
   '/',

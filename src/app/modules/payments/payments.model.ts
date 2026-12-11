@@ -1,4 +1,4 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema, Model } from 'mongoose';
 import { IPayment } from './payments.interface';
 
 const postSchema = new Schema<IPayment>(
@@ -10,9 +10,11 @@ const postSchema = new Schema<IPayment>(
       index: true,
     },
     amount: Number,
-    transactionID:String
+    transactionID: String,
+    checkoutTransactionID: { type: String, index: true },
+    status: { type: String, enum: ['PENDING', 'PAID', 'FAILED'], default: 'PENDING' },
   },
   { timestamps: true },
 );
 
-export const Payment = mongoose.models.Payment || mongoose.model<IPayment>('Payment', postSchema);
+export const Payment = (mongoose.models.Payment as Model<IPayment> | undefined) || mongoose.model<IPayment>('Payment', postSchema);
