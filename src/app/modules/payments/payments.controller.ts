@@ -7,11 +7,32 @@ import { paymentResultUrl } from './payments.utils';
 
 
 const SSLPaymentHandler = catchAsync(async (req, res) => {
-  const paymentData = {
-    ...req.body,
-    userId: req.user.userId,
-  };
-  await paymentServices.SSLPayment(paymentData, res);
+  const paymentData = { userId: req.user.userId };
+  if (req.body.provider === 'BKASH') {
+    const result = await paymentServices.bkashPayment(paymentData);
+    res.status(200).json({ success: true, data: result });
+    return;
+  }
+  await paymentServices.SSLPayment({ ...paymentData, customerPhone: req.body.customerPhone }, res);
+});
+
+const getPremiumPricing = catchAsync(async (_req, res) => {
+  res.status(200).json({ success: true, data: paymentServices.getPremiumPricing() });
+});
+
+const bkashCallbackHandler = catchAsync(async (req, res) => {
+  let result: { status: 'PAID' | 'FAILED' | 'PENDING'; transactionId: string };
+  try {
+    result = await paymentServices.bkashCallback(
+      typeof req.query.paymentID === 'string' ? req.query.paymentID : typeof req.query.paymentId === 'string' ? req.query.paymentId : undefined,
+      typeof req.query.status === 'string' ? req.query.status : undefined,
+    );
+  } catch (error) {
+    console.error('[payment] bKash callback verification failed:', error instanceof Error ? error.message : 'Unknown error');
+    result = { status: 'FAILED', transactionId: '' };
+  }
+  const resultPage = result.status === 'FAILED' ? 'fail' : 'success';
+  res.redirect(303, paymentResultUrl(resultPage, result.transactionId || 'unknown'));
 });
 
 const paymentSuccessHandler = catchAsync(async (req, res) => {
@@ -73,6 +94,8 @@ const getAllPaymentsOfSingleUser = catchAsync(async (req, res) => {
 
 export const paymentControllers = {
   SSLPaymentHandler,
+  getPremiumPricing,
+  bkashCallbackHandler,
   paymentSuccessHandler,
   paymentFailHandler,
   paymentNotificationHandler,

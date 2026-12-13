@@ -21,7 +21,11 @@ function publicBaseUrl(value: string | undefined): string {
 export const paymentResultUrl = (result: 'success' | 'fail', transactionId: string) =>
   `${publicBaseUrl(config.client_url)}/pricing/payment-${result}/${encodeURIComponent(transactionId)}`;
 
-export const SSLPaymentGateway = async (price: number, paymentId:string) => {
+export const SSLPaymentGateway = async (
+  price: number,
+  paymentId: string,
+  customer: { name: string; email: string; phone: string } = { name: 'HelpTech member', email: 'customer@example.com', phone: '01711111111' },
+) => {
   if (!config.store_id || !config.store_passwd || !config.server_url) {
     throw new AppError(503, 'Payments are not configured. Please contact support.');
   }
@@ -46,17 +50,17 @@ export const SSLPaymentGateway = async (price: number, paymentId:string) => {
     product_name: 'HelpTech Premium',
     product_category: 'Membership',
     product_profile: 'general',
-    cus_name: 'Customer Name',
-    cus_email: 'customer@example.com',
+    cus_name: customer.name,
+    cus_email: customer.email,
     cus_add1: 'Dhaka',
     cus_add2: 'Dhaka',
     cus_city: 'Dhaka',
     cus_state: 'Dhaka',
     cus_postcode: '1000',
     cus_country: 'Bangladesh',
-    cus_phone: '01711111111',
-    cus_fax: '01711111111',
-    ship_name: 'Customer Name',
+    cus_phone: customer.phone,
+    cus_fax: '',
+    ship_name: customer.name,
     ship_add1: 'Dhaka',
     ship_add2: 'Dhaka',
     ship_city: 'Dhaka',

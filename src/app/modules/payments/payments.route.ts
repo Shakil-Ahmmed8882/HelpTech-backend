@@ -7,6 +7,8 @@ import { USER_ROLE } from '../../contants';
 
 const router = Router();
 
+router.get('/price', paymentControllers.getPremiumPricing);
+router.get('/bkash/callback', paymentControllers.bkashCallbackHandler);
 router.post(
   '/pay',
   validateRequest(pamentValidations.createPaymentSchema),
