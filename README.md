@@ -1,202 +1,91 @@
-# HelpTech Backend
-This is the backend for HelpTech, a dynamic full-stack web application designed to help tech enthusiasts navigate the ever-evolving world of technology. This backend API handles user authentication, post management, voting systems, premium content access, and more. The backend is powered by Node.js, Express.js, and MongoDB.
+# HelpTech — Backend
 
+An API for knowledge sharing, community relationships, premium access and content moderation.
 
+[Frontend repository](https://github.com/Shakil-Ahmmed8882/HelpTech-frontend-) · [Hosted application](https://help-tech-client.vercel.app/)
 
+## Overview
 
+The Node.js/Express backend of HelpTech supports a knowledge-sharing community with user-generated content, engagement, account relationships and access-controlled premium content. Persistent data is managed with MongoDB and Mongoose.
 
+## Business Problem
+
+A content community needs more than basic posts: it needs governed publishing, social relationships, voting and discussions, access rules and administrative oversight.
+
+## My Contributions
+
+- Designed and built the full-stack course project independently.
+- Implemented content management and social relationship workflows such as voting, comments and following.
+- Designed premium-content access controls and payment-related functionality.
+- Implemented administrator-facing moderation and platform management.
+- Integrated the API with the separate frontend application.
+
+## Key Capabilities
+
+- JWT-based account authentication and role-aware operations.
+- Post/category management and content discovery.
+- Voting, commenting and user-follow relationships.
+- Premium-content access and payment-related workflows.
+- Administrative user and content moderation.
+
+**Project status:** Course/personal project. Payment and recurring-subscription behavior have not been validated for production. No production revenue or usage claims are made.
+
+## Architecture & Technical Decisions
+
+~~~mermaid
+flowchart LR
+    Client[Next.js frontend] --> API[Express REST API]
+    API --> Guard[Authentication and access checks]
+    Guard --> Domain[Posts, relationships, premium access]
+    Domain --> DB[(MongoDB / Mongoose)]
+    Domain --> Payment[Payment integration]
+~~~
+
+- **Social data relationships:** Model users, posts, comments, votes and following relationships explicitly.
+- **Premium access:** Separate public content access from protected content workflows.
+- **Platform moderation:** Use role-aware authorization for administrative management.
+
+### Existing database design reference
 
 ![ERdiagram](https://raw.githubusercontent.com/Shakil-Ahmmed8882/HelpTech-backend/refs/heads/main/assets/image/ERdiagram.png)
 
-
-## Table of Contents
-
-- [Project Features](#project-features)
-- [Technologies Used](#technologies-used)
-- [Setup & Installation](#setup--installation)
-- [API Endpoints](#apiendpoints)
-- [Database Collections](#database-collections)
-- [ER Diagram](#ERiagram)
-- [shots](#screenshots)
-
-
-## **Project Features**
-- **User Authentication**: JWT-based secure login and registration.
-- **User Profiles**: Users can update their profiles, follow others, and view followers.
-- **Post Creation & Sharing**: Users can create and share tech - 
-- **tips with rich text** , categorize posts, and attach images.
-
-- **Voting System**: Upvote or downvote posts and comments.
-
-- **Premium Content**: Access to exclusive content via SSL
-- **PDF Generation**: Convert tech guides into downloadable PDFs.
-
-- **Admin Dashboard**: Admins can manage users, posts, and view payment history
-## Technologies Used
-
-
-### Backend:
-- Node.js
-- Express.js
-- MongoDB (Mongoose ORM)
-- JWT for authentication
-- SSL
-
-### Other:
-- Bcrypt.js (for password hashing)
-- Cloudinary (for image uploads)
-- zod
-- nodmailer
-
-
-
-
-## Database Collections
 ![Collections](https://raw.githubusercontent.com/Shakil-Ahmmed8882/HelpTech-backend/refs/heads/main/assets/image/collections.png)
 
+## Technology Stack
 
+Node.js · Express · TypeScript · MongoDB · Mongoose · JWT · bcryptjs · Zod · Nodemailer · SSLCommerz integration library
 
+## Application Screenshots
 
+See the [frontend repository](https://github.com/Shakil-Ahmmed8882/HelpTech-frontend-) for existing application screenshots.
 
+## Live Demo & Walkthrough
 
+- [Hosted frontend](https://help-tech-client.vercel.app/)
+- Backend demo and walkthrough video: pending verification.
 
+## Case Study
 
-# **Endpoints**
+A separate public case study is planned; a publication link will be added once available.
 
-## User Management
-- POST/auth/login: login and get access & refresh token
+## Related Repositories
 
-- POST /auth/register  register and get access & refresh token
+[HelpTech — Frontend](https://github.com/Shakil-Ahmmed8882/HelpTech-frontend-)
 
-- POST /auth/forget-password: Hit with userId and get the reset ui link in the email
+## Local Setup
 
-- PUT /auth/reset-password navigate to reset ui & change password
+Prerequisites: Node.js, npm and a development MongoDB database. Create an ignored local `.env` using the backend configuration and set the database URL, JWT secrets, server/client URLs and test payment settings as needed. Use sandbox credentials only.
 
+~~~bash
+npm install
+npm run dev
+~~~
 
+Commands: `npm run build` · `npm start` · `npm run lint`. The default test script is a placeholder; no passing test suite or coverage is claimed.
 
-## Post Management
-- `POST /post/create-post`: Create a new post for the user.
-- `GET ``/post/`: Get all posts.
-- GET` /``post/my-posts: get individual users all posts ` 
-- GET` /``post/:id`  get a post by ID.
-- PATCH` /``post/:id`Update a post of the current user.
-- `DELETE /``post/:`Delete a post by the current user. (soft delete, only post publisher || admin can delete
+Setup commands are based on the repository scripts; a fresh installation and test run have not been verified in this documentation pass.
 
+## API Domains
 
-
-
-## Comment Management
-- `POST /users/:id/posts/:postId/comments`: Add a comment to a specific post.
--  `GET /users/:postId/comments`:  Get all comments on a specific post
--  `PUT /users/comments/:commentId`: Edit comments only for those who published them. ( user ID from token )
--  `DELETE /commments/:id/comments/:commentId`: Delete a comment made by the user.
-
-
-
-
-## Upvote/Downvote Management
--  POST /votes/:id/upvotes: Retrieve upvotes by any user. ( up & down vote )
-- GET /votes/:id/upvotes: Retrieve upvotes by any user.
--  DELETE /votes/:id Remove by any user. (remove vote)
-
-
-
-
-## Category Management
-- `POST /category`: Create a new category ( admin ).
-- `GET ``/category/`: Get all categories (user, admin).
-- GET` /`category`/id: get category by id` 
-- PATCH` /`category`/:id`Update a category.
-- DELETE` /`category`/:id`  Delete a category by id 
-
-
-
-
-## Payments
-- `POST /payments`: Create a new payment upon successful payment
-- `GET ``/payments/`: Get all payments 
-- GET` /`payments`/id: get paymemt by id` 
-- DELETE` /`payments`/:id`  Delete a payment when failed
-
-
-
-
-## Analytics 
--  `POST /analytics` : get analytic matrix ( admin ).
--  `GET ``/analytics/`: Get all analyticcs (user, admin).
--  GET` /`analytics`/id: get analytic by id` 
-
-
-
-
-
-
-
-## Follows
--  `POST /follows`: link follow relationship follower & following by reference
--  `GET ``/follows/:id/following`: Get all followings
--  `GET ``/follows/:id/followers`: Get all followers
--  DELETE` /`follows`/:id`  Unfollow a user  
-
-
-
-
-## Setup & Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/your-username/tech-tips-tricks-hub.git
-   cd tech-tips-tricks-hub```
-
-
-
-
-
-1. Clone the repository:
-   ```bash
-   git install 
-
-   ```
-
-
-## Set up environment variables
-```
-NODE_ENV = development 
-PORT = 5000
-DATABASE_URL = ...
-JWT_ACCESS_SECRET = ...
-
-JWT_ACCESS_EXPIRES_IN = ...
-JWT_REFRESH_SECRET = ...
-JWT_REFRESH_EXPIRES_IN = ...
-BCRYPT_SALT_ROUND = 12
-
-reset_pass_ui_link= http://localhost:3000/reset-password
-SERVER_URL = server url 
-CLIENT_URL = client url
-
-
-STORE_ID= .. 
-STORE_PASSWD= ..
-IS_LIVE= false
-
-
-```
-
-## Run the server:
-
-
-```
-npm start
-
-```
-
-## Contact
-
-For inquiries or feedback, please reach out to us at [shakilahmmed8882@gmail.com](shakilahmmed8882@gmail.com).
-
----
-
-## **Thanks**
-Thanks for your time. See you.. 
+Authentication and accounts, posts and categories, comments and votes, following relationships, premium/payment-related functionality and administrative moderation. The current route definitions are the authoritative source for request paths and permission requirements.
 
