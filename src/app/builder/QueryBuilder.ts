@@ -33,7 +33,16 @@ class QueryBuilder<T> {
 
     excludeFields.forEach((el) => delete queryObj[el]);
 
-    this.modelQuery = this.modelQuery.find(queryObj as FilterQuery<T>);
+    // Operators and password lookups are never a valid filter from a URL.
+    Object.keys(queryObj).forEach((key) => {
+      if (key.startsWith('$') || key.startsWith('password')) delete queryObj[key];
+    });
+
+    // $and keeps the rules the service already set. A plain find() would let
+    // ?isPremium=true replace the server's own { isPremium: false }.
+    if (Object.keys(queryObj).length > 0) {
+      this.modelQuery = this.modelQuery.find({ $and: [queryObj] } as FilterQuery<T>);
+    }
 
     return this;
   }

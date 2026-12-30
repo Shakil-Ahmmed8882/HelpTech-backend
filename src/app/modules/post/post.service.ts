@@ -10,6 +10,12 @@ import createAnalyticsRecord from '../../utils/createAnalyticsRecord';
 import { IUser } from '../User/user.interface';
 import { User } from '../User/user.model';
 import { demoPostImagUrl } from '../../contants';
+import { PUBLIC_USER_FIELDS } from '../User/user.constant';
+
+type TViewer = { userId?: string; role?: string; isPremiumUser?: boolean };
+
+const hasPremiumAccess = (viewer?: TViewer) =>
+  Boolean(viewer?.isPremiumUser) || viewer?.role === 'admin';
 
 const createPost = async (userId: string, payload: IPost) => {
   // post and record it as analytics
@@ -62,29 +68,24 @@ const createPost = async (userId: string, payload: IPost) => {
   }
 };
 
-const findPostById = async (postId: string) => {
-  return await Post.findById(postId).populate('author');
+const findPostById = async (postId: string, viewer: TViewer) => {
+  const post = await Post.findById(postId).populate('author', PUBLIC_USER_FIELDS);
+  if (!post || !post.isPremium || hasPremiumAccess(viewer)) return post;
+
+  const isAuthor = String(post.author?._id) === String(viewer.userId);
+  if (isAuthor) return post;
+
+  // Other readers get the title and author, so the page can say what is locked.
+  return { ...post.toJSON(), content: '', pdfVersion: '', isLocked: true };
 };
 
 const getAllPosts = async (user: IUser, query: Record<string, unknown>) => {
-
-  
-  
-  let isPremiumUser = false;
-
-  
-  if (user) {
-    // If the user exists and is a premium user, set the flag
-    if (user && user.isPremiumUser) {
-      isPremiumUser = true;
-    }
-  }
-  
+  const canReadPremium = hasPremiumAccess(user as unknown as TViewer);
 
   const postQuery = new QueryBuilder(
     Post.find({
       isDeleted: false,
-      ...(isPremiumUser ? {} : { isPremium: false }), 
+      ...(canReadPremium ? {} : { isPremium: false }),
     }),
     query,
   )
@@ -94,7 +95,7 @@ const getAllPosts = async (user: IUser, query: Record<string, unknown>) => {
     .paginate()
     .fields();
 
-  const result = await postQuery.modelQuery.populate("author");
+  const result = await postQuery.modelQuery.populate('author', PUBLIC_USER_FIELDS);
   const metaData = await postQuery.countTotal();
   return {
     meta: metaData,

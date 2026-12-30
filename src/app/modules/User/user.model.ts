@@ -24,6 +24,7 @@ const userSchema: Schema<IUser> = new mongoose.Schema(
     password: {
       type: String,
       required: false,
+      select: false,
     },
     role: {
       type: String,
@@ -82,7 +83,16 @@ const userSchema: Schema<IUser> = new mongoose.Schema(
       default: () => ({}),
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    // Second guard: even a query that asks for the hash can't put it in a response.
+    toJSON: {
+      transform: (_doc, ret: Record<string, unknown>) => {
+        delete ret.password;
+        return ret;
+      },
+    },
+  },
 );
 
 export const User =

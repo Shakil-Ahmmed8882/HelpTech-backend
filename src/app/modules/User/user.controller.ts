@@ -32,7 +32,9 @@ const findUserById = catchAsync(async (req, res) => {
 });
 
 const getAllUsers = catchAsync(async (req, res) => {
-  const result = await UserService.getAllUsers(req.query);
+  const result = await UserService.getAllUsers(req.query, {
+    role: String(req.user.role || ''),
+  });
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -50,7 +52,9 @@ const updateUserById = catchAsync(async (req, res) => {
     throw new AppError(httpStatus.FORBIDDEN, 'You can only update your own account.');
   }
 
-  const result = await UserService.updateUserById(id, req.body);
+  const result = await UserService.updateUserById(id, req.body, {
+    role: String(req.user.role || ''),
+  });
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

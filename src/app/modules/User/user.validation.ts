@@ -15,7 +15,6 @@ export const updateUserValidationSchema = z.object({
     username: z.string().optional(), 
     email: z.string().email().optional(),
     bio: z.string().optional(),
-    password: z.string().optional(),
     isVerified: z.boolean().optional(),
     profilePhoto: z.string().optional(),
     role: z.enum(['admin', 'user']).optional(),

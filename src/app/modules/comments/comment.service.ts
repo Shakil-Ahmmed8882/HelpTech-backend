@@ -102,11 +102,11 @@ const getAllCommentsOnSinglePost = async (
   const result = await commentQuery.modelQuery
     .populate({
       path: 'user',
-      select: 'username profilePhoto email',
+      select: 'username profilePhoto',
     })
     .populate({
       path: 'post',
-      select: 'title content',
+      select: 'title',
     });
 
   const metaData = await commentQuery.countTotal();
