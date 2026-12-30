@@ -4,6 +4,7 @@ import Follow from './follows.model';
 import mongoose from 'mongoose';
 import { User } from '../User/user.model';
 import QueryBuilder from '../../builder/QueryBuilder';
+import { PUBLIC_USER_FIELDS } from '../User/user.constant';
 
 // Create a follow (follow a user)
 const createFollow = async (followerId: string, followingId: string) => {
@@ -110,7 +111,7 @@ const getFollowings = async (userId: string, query: Record<string, unknown>) => 
     .fields();
 
   
-    const result = await followingQuery.modelQuery.populate("following");
+    const result = await followingQuery.modelQuery.populate('following', PUBLIC_USER_FIELDS);
     const metaData = await followingQuery.countTotal();
   
     return  {
@@ -133,7 +134,7 @@ const getFollowers = async (userId: string,query:Record<string,unknown>) => {
     .fields();
 
   
-    const result = await followQuery.modelQuery.populate("follower");
+    const result = await followQuery.modelQuery.populate('follower', PUBLIC_USER_FIELDS);
     const metaData = await followQuery.countTotal();
   
     return  {

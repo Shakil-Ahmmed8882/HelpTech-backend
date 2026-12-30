@@ -1,7 +1,7 @@
 import QueryBuilder from '../../builder/QueryBuilder';
 import config from '../../config';
 import { createToken } from '../Auth/auth.utils';
-import { UserSearchableFields } from './user.constant';
+import { PUBLIC_USER_FIELDS, UserSearchableFields } from './user.constant';
 import { IUser } from './user.interface';
 import { User } from './user.model';
 import bcryptJs from 'bcryptjs';
@@ -43,8 +43,12 @@ const findUserById = async (userId: string, viewer: { userId: string; role: stri
   return result;
 };
 
-const getAllUsers = async (query: Record<string, unknown>) => {
-  const userQuery = new QueryBuilder(User.find(), query)
+const getAllUsers = async (query: Record<string, unknown>, viewer: { role: string }) => {
+  const isAdmin = viewer.role === 'admin';
+  const userQuery = new QueryBuilder(
+    User.find(),
+    isAdmin ? query : { ...query, fields: PUBLIC_USER_FIELDS.split(' ').join(',') },
+  )
     .search(UserSearchableFields)
     .filter()
     .sort()
@@ -59,10 +63,20 @@ const getAllUsers = async (query: Record<string, unknown>) => {
   };
 };
 
-const updateUserById = async (userId: string, payload: Partial<IUser>) => {
+// Only an administrator may change these.
+const ADMIN_ONLY_FIELDS = ['role', 'status', 'isVerified'] as const;
 
+const updateUserById = async (
+  userId: string,
+  payload: Partial<IUser>,
+  viewer: { role: string },
+) => {
+  const changes = { ...payload };
+  if (viewer.role !== 'admin') {
+    ADMIN_ONLY_FIELDS.forEach((field) => delete changes[field]);
+  }
 
-  const user = await User.findByIdAndUpdate({ _id: userId }, payload, {
+  const user = await User.findByIdAndUpdate({ _id: userId }, changes, {
     new: true,
     runValidators: true,
   });

@@ -127,11 +127,11 @@ const getAllVotesOnSinglePost = async (
   const result = await voteQuery.modelQuery
     .populate({
       path: 'user',
-      select: 'username profilePhoto email',
+      select: 'username profilePhoto',
     })
     .populate({
       path: 'post',
-      select: 'title content',
+      select: 'title',
     });
 
   const metaData = await voteQuery.countTotal();

@@ -19,7 +19,11 @@ const createPost = catchAsync(async (req, res) => {
 
 const findPostById = catchAsync(async (req, res) => {
   const { id } = req.params;
-  const result = await PostService.findPostById(id);
+  const result = await PostService.findPostById(id, {
+    userId: req.user.userId,
+    role: req.user.role,
+    isPremiumUser: req.user.isPremiumUser,
+  });
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

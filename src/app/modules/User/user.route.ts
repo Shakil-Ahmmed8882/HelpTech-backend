@@ -10,8 +10,10 @@ import { USER_ROLE } from './user.utils';
 
 const router = express.Router();
 
+// Public sign-up is /auth/register. This route can set a role, so it is for administrators.
 router.post(
   '/',
+  auth(USER_ROLE.admin),
   validateRequest(createUserValidationSchema),
   UserController.createUser,
 );

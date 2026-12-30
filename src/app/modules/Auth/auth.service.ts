@@ -49,7 +49,7 @@ const assertNotBlocked = (user: any) => {
 // Credential login. Email AND password are required; accounts that were created through
 // Google/GitHub have no password and must keep using those providers.
 const loginUser = async (payload: { email: string; password: string }) => {
-  const user = await User.findOne({ email: payload.email });
+  const user = await User.findOne({ email: payload.email }).select('+password');
 
   // Same message for "no such user", "social-only account" and "wrong password" so the
   // endpoint can't be used to find out which emails are registered.

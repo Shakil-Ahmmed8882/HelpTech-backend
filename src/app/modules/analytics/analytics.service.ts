@@ -1,6 +1,7 @@
 
 import { Analytics } from './analytics.model';
 import QueryBuilder from '../../builder/QueryBuilder';
+import { PUBLIC_USER_FIELDS } from '../User/user.constant';
 
 // Retrieve all analytics with query filters (pagination, sorting, etc.)
 const getAllAnalytics = async (query: Record<string, unknown>) => {
@@ -11,7 +12,7 @@ const getAllAnalytics = async (query: Record<string, unknown>) => {
     .paginate()
     .fields();
 
-  const result = await analyticsQuery.modelQuery.populate('user');
+  const result = await analyticsQuery.modelQuery.populate('user', PUBLIC_USER_FIELDS);
   const metaData = await analyticsQuery.countTotal();
   
   return {
